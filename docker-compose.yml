@@ -1,0 +1,157 @@
+services:
+  # ============================================================================
+  # MongoDB 8.0 : Jeu de répliques à 3 nœuds (Exigence E3)
+  # ============================================================================
+  mongo1:
+    image: mongo:8.0
+    container_name: p19_mongo1
+    restart: unless-stopped
+    ports:
+      - "27021:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_KEYFILE_SECRET: ${MONGO_KEYFILE_SECRET}
+    volumes:
+      - mongo1_data:/data/db
+    entrypoint:
+      - bash
+      - -c
+      - |
+        echo "$$MONGO_KEYFILE_SECRET" > /tmp/mongo-keyfile
+        chmod 400 /tmp/mongo-keyfile
+        chown mongodb:mongodb /tmp/mongo-keyfile
+        exec docker-entrypoint.sh mongod --replSet ${MONGO_REPLICA_SET} --bind_ip_all --keyFile /tmp/mongo-keyfile
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - genealogie_net
+
+  mongo2:
+    image: mongo:8.0
+    container_name: p19_mongo2
+    restart: unless-stopped
+    ports:
+      - "27022:27017"
+    environment:
+      MONGO_KEYFILE_SECRET: ${MONGO_KEYFILE_SECRET}
+    volumes:
+      - mongo2_data:/data/db
+    entrypoint:
+      - bash
+      - -c
+      - |
+        echo "$$MONGO_KEYFILE_SECRET" > /tmp/mongo-keyfile
+        chmod 400 /tmp/mongo-keyfile
+        chown mongodb:mongodb /tmp/mongo-keyfile
+        exec docker-entrypoint.sh mongod --replSet ${MONGO_REPLICA_SET} --bind_ip_all --keyFile /tmp/mongo-keyfile
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - genealogie_net
+
+  mongo3:
+    image: mongo:8.0
+    container_name: p19_mongo3
+    restart: unless-stopped
+    ports:
+      - "27023:27017"
+    environment:
+      MONGO_KEYFILE_SECRET: ${MONGO_KEYFILE_SECRET}
+    volumes:
+      - mongo3_data:/data/db
+    entrypoint:
+      - bash
+      - -c
+      - |
+        echo "$$MONGO_KEYFILE_SECRET" > /tmp/mongo-keyfile
+        chmod 400 /tmp/mongo-keyfile
+        chown mongodb:mongodb /tmp/mongo-keyfile
+        exec docker-entrypoint.sh mongod --replSet ${MONGO_REPLICA_SET} --bind_ip_all --keyFile /tmp/mongo-keyfile
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - genealogie_net
+
+  # Initialisation automatique du jeu de répliques (s'exécute une seule fois)
+  mongo-init:
+    image: mongo:8.0
+    container_name: p19_mongo_init
+    depends_on:
+      mongo1:
+        condition: service_healthy
+      mongo2:
+        condition: service_healthy
+      mongo3:
+        condition: service_healthy
+    environment:
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_REPLICA_SET: ${MONGO_REPLICA_SET}
+    entrypoint:
+      - bash
+      - -c
+      - |
+        sleep 2
+        mongosh --host mongo1:27017 -u "$$MONGO_ROOT_USER" -p "$$MONGO_ROOT_PASSWORD" --authenticationDatabase admin --eval "
+          try {
+            rs.status();
+            print('Replica set déjà initialisé.');
+          } catch (e) {
+            rs.initiate({
+              _id: '$$MONGO_REPLICA_SET',
+              members: [
+                { _id: 0, host: 'mongo1:27017', priority: 2 },
+                { _id: 1, host: 'mongo2:27017', priority: 1 },
+                { _id: 2, host: 'mongo3:27017', priority: 1 }
+              ]
+            });
+            print('Replica set initialisé avec succès.');
+          }
+        "
+    networks:
+      - genealogie_net
+
+  # ============================================================================
+  # Neo4j 5 : Base graphe principale (avec APOC et Graph Data Science)
+  # ============================================================================
+  neo4j:
+    image: neo4j:5
+    container_name: p19_neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474"   # Interface web Neo4j Browser
+      - "7687:7687"   # Protocole Bolt (utilisé par le driver Python)
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
+      NEO4J_PLUGINS: '["apoc", "graph-data-science"]'
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - genealogie_net
+
+volumes:
+  mongo1_data:
+  mongo2_data:
+  mongo3_data:
+  neo4j_data:
+  neo4j_logs:
+
+networks:
+  genealogie_net:
+    driver: bridge

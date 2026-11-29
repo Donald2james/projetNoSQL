@@ -1,0 +1,31 @@
+# Environnement virtuel Python
+.venv/
+venv/
+env/
+
+# Fichiers sensibles (ne JAMAIS versionner .env)
+.env
+*.pem
+*.key
+
+# Cache et fichiers compilés Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Base SQLite locale éventuelle de Django (admin/sessions)
+db.sqlite3
+
+# Logs et données générées volumineuses (> 10 Mo interdit par le sujet)
+*.log
+data/generated/
+*.json
+!package.json
+!docs/**/*.json
+
+# IDE et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
