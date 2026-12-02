@@ -57,8 +57,12 @@ def health_check(request):
     return JsonResponse(result, status=status_code)
 
 
+from django.views.generic import TemplateView
+
 urlpatterns = [
-    path("", api_index, name="api-index"),
+    # Page d'accueil du front‑end React (build) – rend le index.html généré
+    path("", TemplateView.as_view(template_name="index.html"), name="frontend-index"),
+    path("api/", api_index, name="api-index"),
     path("api/health/", health_check, name="health-check"),
     path("api/familles/", include("apps.familles.urls")),
     path("api/personnes/", include("apps.personnes.urls")),

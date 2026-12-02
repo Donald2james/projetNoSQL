@@ -1,0 +1,22 @@
+services:
+  laravel_api:
+    image: p19-laravel-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+      network: host
+    container_name: p19_laravel_api
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/var/www/html
+    env_file:
+      - .env
+    networks:
+      - genealogie_net
+
+networks:
+  genealogie_net:
+    external: true
+    name: projetnosql_genealogie_net

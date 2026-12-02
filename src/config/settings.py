@@ -78,4 +78,10 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+
+# Ajout du répertoire de build React aux fichiers statiques
+STATICFILES_DIRS = [PROJECT_ROOT / "frontend" / "build" / "static"]
+
+# Le répertoire contenant le template index.html généré par React
+TEMPLATES[0]["DIRS"] = [PROJECT_ROOT / "frontend" / "build"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

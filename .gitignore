@@ -29,3 +29,7 @@ data/generated/
 .idea/
 .DS_Store
 Thumbs.db
+
+!composer.json
+!package-lock.json
+!manifest.json
