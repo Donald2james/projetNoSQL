@@ -87,3 +87,9 @@ docker exec p19_laravel_api php artisan test tests/Feature/P19ApiTest.php
 * `scripts/` : `init.py`, `seed.py`, `bench.py`, `panne.py`, `demo.sh`
 * `docs/` : modèle de données, rapport et présentation
 * `src/` & `tests/` : implémentation de référence initiale Django (migrée vers `laravel/`)
+
+## 6. Auteurs & Déclaration IA
+
+* **Auteurs** : *DONALD JAMES* & *[Nom Prénom du binôme]* (Université de Ngaoundéré, IUT – L3 Génie Logiciel)
+* **Licence** : [MIT](LICENSE)
+* **Utilisation d'outils d'IA** : Des outils d'assistance par IA ont été utilisés pour la structuration du code, la migration Django → Laravel, la génération de l'interface React et la rédaction documentaire ; chaque membre du binôme maîtrise l'ensemble du code produit.
